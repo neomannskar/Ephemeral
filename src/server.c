@@ -1,19 +1,14 @@
+#include "server.h"
+#include "../network/network.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <fcntl.h>
-#include <unistd.h>
-#include <errno.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-
-#include "server.h"
-
 #include <raylib.h>
 
 typedef struct {
     int is_active;
-    struct sockaddr_in address;
+    NetAddress address;
     PlayerStatePacket state;
     float last_seen_time;
 } Client;
@@ -41,17 +36,17 @@ void server(const int port, Camera *camera) {
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
-        // LOCAL UPDATE
         
+        // LOCAL UPDATE
         if (IsKeyDown(KEY_RIGHT)) self.position.x += 0.1f;
         if (IsKeyDown(KEY_LEFT)) self.position.x -= 0.1f;
         if (IsKeyDown(KEY_UP)) self.position.z -= 0.1f;
         if (IsKeyDown(KEY_DOWN)) self.position.z += 0.1f;
         
         // NETWORKING
-
         nb_clear(&p_buf);
-        struct sockaddr_in sender_addr;
+        
+        NetAddress sender_addr = { 0 }; 
 
         while (recv_buf_from(&sock, &sender_addr, &p_buf)) {
             PlayerStatePacket incoming_player;
@@ -61,8 +56,7 @@ void server(const int port, Camera *camera) {
             int client_index = -1;
             for (int i = 0; i < CLIENT_MAX; ++i) {
                 if (clients[i].is_active &&
-                    clients[i].address.sin_addr.s_addr == sender_addr.sin_addr.s_addr &&
-                    clients[i].address.sin_port == sender_addr.sin_port) {
+                    memcmp(clients[i].address.data, sender_addr.data, sizeof(NetAddress)) == 0) {
                         client_index = i;
                         break;
                     }
@@ -86,19 +80,22 @@ void server(const int port, Camera *camera) {
                 clients[client_index].last_seen_time = GetTime();
             }
 
-            for (int i = 0; i < CLIENT_MAX; ++i) {
-                if (clients[i].is_active) {
-                    if ((GetTime() - clients[i].last_seen_time) > 5.0f) {
-                        // Kick the player
-                        printf("Player %s timed out and was kicked!\n", clients[i].state.name);
-                        clients[i].is_active = 0;
-                    }
-                }
-            }
-
             nb_clear(&p_buf);
+            
+            memset(&sender_addr, 0, sizeof(NetAddress)); 
         }
 
+        // KICK TIMED OUT PLAYERS
+        for (int i = 0; i < CLIENT_MAX; ++i) {
+            if (clients[i].is_active) {
+                if ((GetTime() - clients[i].last_seen_time) > 5.0f) {
+                    printf("Player %s timed out and was kicked!\n", clients[i].state.name);
+                    clients[i].is_active = 0;
+                }
+            }
+        }
+
+        // BUILD WORLD STATE
         nb_clear(&w_buf);
 
         world.num_players = 1;
@@ -126,7 +123,6 @@ void server(const int port, Camera *camera) {
         }
 
         // DRAWING
-
         BeginDrawing();
             ClearBackground(RAYWHITE);
 
@@ -165,6 +161,5 @@ void server(const int port, Camera *camera) {
         EndDrawing();
     }
 
-    // EnableCursor();
     close_socket(&sock);
 }

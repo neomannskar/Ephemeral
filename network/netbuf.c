@@ -1,6 +1,8 @@
 #include "netbuf.h"
 #include <string.h>
 
+#include <winsock2.h> // for hton and nton variants
+
 void nb_clear(NetBuf *buf) {
     memset(buf->data, 0, NETBUF_BUFFER_SIZE);
     buf->size = 0;

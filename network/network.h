@@ -1,43 +1,33 @@
-#include "./netbuf/netbuf.h"
+#ifndef NETWORK_H
+#define NETWORK_H
 
-#if defined(_WIN32) || defined(_WIN64)
+#include <stdint.h>
+#include <stddef.h>
 
-    #include <winsock2.h>
-    typedef SOCKET net_socket_t;
+// Assume NetBuf is defined here or included
+#include "netbuf.h" 
 
-#else
-
-    #include <sys/socket.h>
-    #include <netinet/in.h>
-    typedef int net_socket_t;
-
-    static int set_nonblocking(int sock);
-
-#endif
-
-#define DEFAULT_PORT 8080
-
-/* typedef struct Socket {
-    union {
-        int status;
-        struct {
-            net_socket_t fd;
-            int port;
-            struct sockaddr_in addr;
-            socklen_t addrLen;
-        } socket;
-    };
-} Socket; */
-
-typedef struct Socket {
-    net_socket_t fd;
+// A platform-independent socket representation.
+// uintptr_t safely holds a 64-bit SOCKET on Windows or a 32-bit int on Linux.
+typedef struct {
+    uintptr_t fd;
 } Socket;
 
-void send_buf_to(Socket *sock, struct sockaddr_in *addr, NetBuf *buf);
-int recv_buf_from(Socket *sock, struct sockaddr_in *addr, NetBuf *buf);
+// A platform-independent representation of sockaddr_in.
+// sockaddr_in is exactly 16 bytes on both Windows and POSIX.
+typedef struct {
+    uint8_t data[16];
+} NetAddress;
+
+void net_init(void);
+void net_cleanup(void);
 
 Socket create_server_udp_sock(const int port);
 Socket create_client_udp_sock(void);
-struct sockaddr_in get_server_address(const char *server_ip, const int port);
+NetAddress get_server_address(const char *server_ip, const int port);
 
+void send_buf_to(Socket *sock, NetAddress *addr, NetBuf *buf);
+int recv_buf_from(Socket *sock, NetAddress *addr, NetBuf *buf);
 void close_socket(Socket *sock);
+
+#endif // NETWORK_H

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../network/netbuf/netbuf.h"
+#include "../network/netbuf.h"
 
 #include <stdlib.h>
 #include <raylib.h>

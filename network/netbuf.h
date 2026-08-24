@@ -1,13 +1,16 @@
 #pragma once
 #include <stdlib.h>
 
+#if  defined(_WIN32)  || defined(_WIN64)
+    #include <stdint.h>
+#endif
+
 #ifndef _NETBUF_H
 #define _NETBUF_H
     #ifndef NETBUF_BUFFER_SIZE
         #define NETBUF_BUFFER_SIZE 512
     #endif
 #endif
-
 
 typedef struct {
     uint8_t data[NETBUF_BUFFER_SIZE];

@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <raylib.h>
-#include <pthread.h>
+// #include <pthread.h>
 
 #include "./server.h"
 #include "./client.h"
@@ -167,7 +167,9 @@ MenuResult run_menu(void) {
 int main(int argc, char *argv[]) {
     InitWindow(800, 450, "Descention");
     SetTargetFPS(60);
-    
+
+    net_init();
+
     while (!WindowShouldClose()) {
         MenuResult choice = run_menu();
         if (choice.role == ROLE_HOST) {
@@ -177,6 +179,8 @@ int main(int argc, char *argv[]) {
             client(choice.ip, choice.port);
         }
     }
+
+    net_cleanup();
 
     CloseWindow();
 }

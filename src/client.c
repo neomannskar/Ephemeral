@@ -8,7 +8,9 @@
 
 void client(const char *server_ip, const int port) {
     Socket sock = create_client_udp_sock();
-    struct sockaddr_in server_addr = get_server_address(server_ip, port);
+    
+    // Using our safe NetAddress wrapper instead of struct sockaddr_in
+    NetAddress server_addr = get_server_address(server_ip, port); 
 
     NetBuf p_buf, w_buf;
     
@@ -39,7 +41,6 @@ void client(const char *server_ip, const int port) {
     
     while (!WindowShouldClose()) {
         // LOCAL UPDATE
-
         Vector3 forward = Vector3Subtract(camera.target, camera.position);
         forward.y = 0.0f;
         forward = Vector3Normalize(forward);
@@ -70,7 +71,6 @@ void client(const char *server_ip, const int port) {
         }
 
         // CAMERA UPDATE
-
         Vector2 mouseDelta = GetMouseDelta();
         float lookSensitivity = 0.05f;
 
@@ -87,7 +87,6 @@ void client(const char *server_ip, const int port) {
         };
 
         // NETWORKING
-        
         nb_clear(&p_buf);
         serialize_player_packet(&player, &p_buf);
         send_buf_to(&sock, &server_addr, &p_buf);
@@ -98,17 +97,14 @@ void client(const char *server_ip, const int port) {
         }
 
         // DRAWING
-
         BeginDrawing();
             ClearBackground(RAYWHITE);
             BeginMode3D(camera);
                 DrawPlane((Vector3){ 0.0f, 0.0f, 0.0f }, (Vector2) { 20.0f, 20.0f }, LIGHTGRAY); // Ground
-                DrawGrid(20, 1.0f); // Grid
+                DrawGrid(20, 1.0f);
                 for (int i = 0; i < world.num_players; ++i) {
                     DrawModel(cubeModel, world.positions[i], 1.0f, colors[i % 8]);
                 }
-                // draw_player(&player);
-                // DrawModel(rocks, (Vector3) { 10.0f, 0.0f, 10.0f }, 1.0f, RED);
             EndMode3D();
             
             for (int i = 0; i < world.num_players; ++i) {
