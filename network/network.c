@@ -111,7 +111,7 @@
 
     void net_init(void) {}
 
-    void net_cleanup(void); {}
+    void net_cleanup(void) {}
 
     static int set_nonblocking(int sock) {
         int flags = fcntl(sock, F_GETFL, 0);
